@@ -65,7 +65,7 @@ HyperFrames 不自带 GSAP；所有脚本、字体、图片、音频都从工程
 
 ## 按字词查时间
 
-把 `timings.json` 原样内联进页面（同步读取，不在渲染时 fetch），再用 `T()` 查：
+把 `timings.json` 原样内联进页面（同步读取，不在渲染时 fetch），建议压成单行或每段一行，避免缩进展开把 `index.html` 撑破 300 行触发 HyperFrames 行数警告；再用 `T()` 查：
 
 ```html
 <script type="application/json" id="timings">{ …timings.json 原文… }</script>
@@ -106,7 +106,7 @@ npx hyperframes snapshot --at 15.5,0,15.5 --no-end --describe false -o snapshots
 npx hyperframes preview                                # 本地预览，拖动时间轴连续看
 ```
 
-`--describe false` 关闭远端视觉描述，保持纯本地不上传截图；`--no-end` 仅抓指定时刻、不补片尾帧；`snapshot` 每次会清空目标目录顶层图片，逐 Scene 检查应各自指定 `-o` 目录。
+`--describe false` 关闭远端视觉描述，保持纯本地不上传截图；`--no-end` 仅抓指定时刻、不补片尾帧；`snapshot` 每次会清空目标目录顶层图片，逐 Scene 检查应各自指定 `-o` 目录。重复 seek 若出现肉眼难辨的极小哈希差异（如圆角抗锯齿抖动几十像素），先用像素差分图定位变动区域，改为直角或实色底后重验。
 
 截图检查不能代替连续观看：写完先在 `preview` 里完整看一遍、听一遍。
 

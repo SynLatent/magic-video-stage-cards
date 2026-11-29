@@ -1,5 +1,6 @@
 # stage-light CHANGELOG
 
+- v9（2026-11-29）：明确具象角色/插画道具优先走获批本地生图边界；`GUIDE.md`、`MOTION.md` 补充两页背板中缝（`x=960` / `y=700`）避让、先退场再 `fold`、跨场接续 DOM 顺序及 `starter/style.css` `src: local(...)` 离线字体注释。
 - v8（2026-11-29）：独立仓版本。卡内自带 `stage-rig`、`stage-motion` 两份资产，动作包注册 ID 改为 `'stage-light'`（工程写 `HarnessMotion.create({ card: 'stage-light' })`）；`MOTION.md` 内联七个前景动作与三个背景动作；新增 `starter/` 最小可跑示例；文档改为纯 HyperFrames CLI 工作流。动作参数、观感与几何不变。
 - v7（2026-11-23）：更新 A/B 段编排与主体默认值，明确分镜索引及三种文字落点。
 - v6（2026-11-21）：文字归属文档按世界里、页面里或屏幕上的落点改写，阅读保护引用通用规范。积木参数、运行时与画面行为不变。

@@ -1,6 +1,6 @@
 {
   "id": "history-map",
-  "version": 2,
+  "version": 3,
   "name": "历史地图桌",
   "description": "三维作战地图桌加九种中文纸牌，适合历史战役与地理局势演变。默认无旁白、无字幕、无音效，以牌面文案和镜头节拍表推进；可选配音。",
   "plan_template": "ANIMATION_PLAN.template.md",
