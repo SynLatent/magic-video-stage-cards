@@ -1,0 +1,36 @@
+/* history-map starter 样式
+ *
+ * 字体：默认用系统 sans-serif 兜底，不加载网络字体。纸牌字号已按 1080 高给足（信息字 ≥ 48 px）。
+ * 正式作品换成思源黑体（Source Han Sans CN，SIL OFL 1.1，自行下载到 ./fonts/），
+ * 取消下面这段注释，把 #root 的 font-family 改成 "SourceHanSansCN", sans-serif，
+ * 并在页面脚本里把同名字体交给 createPlates({ fontFamily: 'SourceHanSansCN' })：
+ *
+ * @font-face {
+ *   font-family: "SourceHanSansCN";
+ *   src: url("./fonts/SourceHanSansCN-Regular.otf") format("opentype");
+ *   font-weight: 400;
+ *   font-display: block;
+ * }
+ */
+
+html, body {
+  margin: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #000000;
+}
+
+#root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+  font-family: sans-serif;
+}
+
+.layer { position: absolute; inset: 0; }
+[data-hf-layer="overlay"] { pointer-events: none; }
+
+canvas { display: block; }

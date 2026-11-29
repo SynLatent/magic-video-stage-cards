@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "id": "stage-rig",
+  "version": 1,
+  "kind": "module",
+  "entry": "stage-rig.js",
+  "description": "Paper-stage fold mechanism and full-screen paper backdrop (HarnessStageRig) for the stage-light card; stage-light uses panels: 2.",
+  "rights": "Apache-2.0"
+}

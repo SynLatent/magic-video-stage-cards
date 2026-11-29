@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>history-map · starter</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- 根 composition：1920×1080，6 秒，无旁白、无字幕。 -->
+  <div id="root" data-composition-id="history-map-starter"
+       data-start="0" data-duration="6" data-width="1920" data-height="1080">
+    <!-- 第 1 层 background：底色 -->
+    <div class="layer" data-hf-layer="background"></div>
+    <!-- 第 2 层 stage：地图桌画布（three r160 + world） -->
+    <div class="layer" data-hf-layer="stage"><canvas id="map-canvas" width="1920" height="1080"></canvas></div>
+    <!-- 第 3 层 overlay：本例不用，保留宿主 -->
+    <div class="layer" data-hf-layer="overlay" aria-hidden="true"></div>
+    <!-- 第 4 层 text：中文纸牌（plates）挂在这里 -->
+    <div class="layer" id="map-text" data-hf-layer="text"></div>
+  </div>
+
+  <!-- 全部为工程本地文件，准备方法见 README.md；不引用任何 CDN -->
+  <script src="./vendor/runtime/gsap.min.js"></script>
+  <script src="./vendor/runtime/MotionPathPlugin.min.js"></script>
+  <script src="./vendor/runtime/three.min.js"></script>
+  <script type="module">
+/* history-map starter：6 秒最小确定性地图桌
+ *
+ * 节拍（全片秒数）：
+ *   0.0–6.0  镜头从地图总览缓慢推近
+ *   0.4–5.6  标题横牌（plates.banners）淡入、停留、淡出
+ *   1.0–4.0  一条蓝色纸条路线沿路径展开（world.ribbon）
+ *   4.0–4.5  路线终点的图钉立起（world.pin）
+ *
+ * 唯一 paused 主时间线只推进一个 clock 代理；收到 hf-seek 时先定位主时间线，
+ * 再用 clock.t 调用 apply(t)。apply 是 t 的纯函数：镜头、路线、图钉、纸牌全部按 t 直接求值。
+ */
+import { createWorld, LIGHTS } from './vendor/history-map/world/index.js';
+import { clamp, smooth, mix3 } from './vendor/history-map/world/util.js';
+import { createPlates } from './vendor/history-map/plates/plates.js';
+
+const ID = 'history-map-starter';
+const DUR = 6;
+const BLUE = '#2b4f8c';
+const canvas = document.querySelector('#map-canvas');
+const textLayer = document.querySelector('#map-text');
+
+// 地图数据：纸面坐标，x 向东、z 向南。真实作品按经纬度换算（见 GUIDE「接线草稿」）。
+const MAP = {
+  size: [10, 6.4], margin: 0.3, compass: [-4.15, 2.35, 0.45],
+  hills: [{ h: 0.22, w0: 0.6, pts: [[0.6, -1.5], [1.8, -1.7], [2.7, -1.0], [2.3, -0.2], [1.1, -0.3], [0.4, -0.9]] }],
+  streams: [{ w: 0.03, pts: [[-4.7, -1.9], [-3.0, -1.1], [-1.6, -0.8], [-0.4, 0.1], [0.8, 1.1], [2.4, 1.8], [4.7, 2.4]] }],
+  roads: [{ main: true, pts: [[-4.8, 1.7], [-2.4, 1.2], [0, 0.9], [2.4, 0.4], [4.8, -0.2]] }],
+  villages: [
+    { at: [-2.6, 1.35], r: 0.32, n: 8, church: true, axis: 0.3 },
+    { at: [2.9, 0.3], r: 0.26, n: 6, church: false, axis: 1.1 },
+  ],
+};
+const ROUTE = [[-3.4, 1.9], [-1.8, 0.95], [-0.2, 0.25], [1.2, -0.45], [2.2, -0.85]];
+const CAM_FROM = { pos: [0, 6.4, 5.8], tgt: [0, 0, 0.3] };
+const CAM_TO = { pos: [0.4, 5.3, 4.8], tgt: [0.3, 0, 0.1] };
+
+const PLATES = {
+  banners: [{ id: 'title', from: 0.4, to: 5.6, text: '地图桌 · 最小示例', anchor: { x: 960, y: 190 } }],
+};
+
+let world = null, plates = null, ribbon = null, pin = null, pinAt = null, timeline = null, disposed = false;
+const clock = { t: 0 };
+
+function camAt(t) {
+  const u = smooth(0, DUR, t);
+  return { pos: mix3(CAM_FROM.pos, CAM_TO.pos, u), tgt: mix3(CAM_FROM.tgt, CAM_TO.tgt, u), fov: 34 };
+}
+
+function apply(t) {
+  t = clamp(t, 0, DUR);
+  const cam = camAt(t);
+  const dist = Math.hypot(cam.pos[0] - cam.tgt[0], cam.pos[1] - cam.tgt[1], cam.pos[2] - cam.tgt[2]);
+  world.setCamera(cam);
+  const lp = { ...LIGHTS.sun, fogD: LIGHTS.sun.fogD * clamp(2.4 / dist, 0.05, 1.3) };
+  world.setLight(lp, cam.tgt, clamp(dist * 0.75, 2.2, 10));
+  ribbon.set(smooth(1.0, 4.0, t));
+  const k = smooth(4.0, 4.5, t);
+  pin.visible = k > 0.001;
+  pin.scale.setScalar(Math.max(k, 0.001));
+  pin.position.set(pinAt[0], pinAt[1], pinAt[2]);
+  world.render({
+    focus: dist, aperture: 0.12, exposure: lp.exposure, bloom: lp.bloom, sat: lp.sat, contrast: lp.contrast,
+    lift: lp.lift, gain: lp.gain, vig: lp.vig, grain: lp.grain, seed: Math.floor(t * 24) % 997, bloomThr: 1.0,
+  });
+  plates.apply(t);
+}
+
+const ready = (async () => {
+  await document.fonts.ready;
+  world = await createWorld({ canvas, quality: 'medium' });
+  if (disposed) return;
+  world.sheet({ data: MAP, center: [0, 0], rot: 0, ppu: 200, seed: 7 });
+  ribbon = world.ribbon(ROUTE, { color: BLUE, width: 0.15 });
+  pin = world.pin(BLUE, '#3a62b8');
+  const end = ROUTE[ROUTE.length - 1];
+  pinAt = [end[0], world.groundY(end[0], end[1]), end[1]];
+  plates = createPlates(textLayer, { sides: { a: { name: '甲方', color: BLUE } }, mode: 'page' });
+  plates.load(PLATES);
+  await plates.ready;
+  if (disposed) return;
+  // 素材与纸牌都就绪后，才同步建主时间线并注册，键名与根 data-composition-id 一致。
+  timeline = gsap.timeline({ paused: true }).to(clock, { t: DUR, duration: DUR, ease: 'none' });
+  window.__timelines = window.__timelines || {};
+  window.__timelines['history-map-starter'] = timeline;
+  apply(0);
+})().catch(error => { dispose(); throw error; });
+
+async function seek(time) {
+  await ready;
+  if (disposed) return;
+  timeline.totalTime(clamp(time, 0, DUR), true);
+  apply(clock.t);
+}
+function handleSeek(event) {
+  const pending = seek(event.detail.time);
+  if (event.detail.waitUntil) event.detail.waitUntil(pending);
+  else pending.catch(error => window.dispatchEvent(new ErrorEvent('error', { error, message: error.message })));
+}
+function dispose() {
+  if (disposed) return;
+  disposed = true;
+  window.removeEventListener('hf-seek', handleSeek);
+  if (timeline) { timeline.kill(); delete window.__timelines[ID]; }
+  plates?.dispose();
+  world?.dispose();
+  world = plates = null;
+}
+
+window.addEventListener('hf-seek', handleSeek);
+// 手动自检用：在浏览器控制台 __starter.seek(3.2) 可直接重建任意时刻。
+window.__starter = { ready, seek, dispose, duration: DUR };
+  </script>
+</body>
+</html>

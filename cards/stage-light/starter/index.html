@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>stage-light · starter</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- 根 composition：1920×1080，8 秒。时长以 data-duration 为准。 -->
+  <div id="root" data-composition-id="stage-light-starter"
+       data-start="0" data-duration="8" data-width="1920" data-height="1080">
+
+    <!-- 第 1 层 background：两页纸板背景，由 HarnessStageRig.createBackdrop 挂进来 -->
+    <section class="layer layer-background" id="bg" data-hf-layer="background" data-layout-allow-overflow aria-hidden="true"></section>
+
+    <!-- 第 2 层 stage：台面上的三张纸卡。布局原位只写 left/top；transform、opacity、visibility 归动作所有 -->
+    <section class="layer layer-stage" data-hf-layer="stage">
+      <div class="piece piece-a" id="piece-a">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <circle cx="60" cy="60" r="46" fill="#e8766a" stroke="#ffffff" stroke-width="7"/>
+        </svg>
+        <span class="piece-cap">圆</span>
+      </div>
+      <div class="piece piece-b" id="piece-b">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <rect x="16" y="16" width="88" height="88" rx="16" fill="#4bbf9a" stroke="#ffffff" stroke-width="7"/>
+        </svg>
+        <span class="piece-cap">方</span>
+      </div>
+      <div class="piece piece-c" id="piece-c">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+          <path d="M60 12 L110 104 L10 104 Z" fill="#5f7d95" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"/>
+        </svg>
+        <span class="piece-cap">角</span>
+      </div>
+    </section>
+
+    <!-- 第 3 层 overlay：读行条，只引导视线，不独立承载信息 -->
+    <section class="layer layer-overlay" data-hf-layer="overlay" aria-hidden="true">
+      <div class="readbar" id="readbar"></div>
+    </section>
+
+    <!-- 第 4 层 text：常驻进度锚，全片位置不变，高亮块随节拍迁移 -->
+    <section class="layer layer-text" data-hf-layer="text">
+      <div class="steps" id="steps">
+        <div class="step-mark" id="step-mark"></div>
+        <span class="step">① 搭台</span>
+        <span class="step">② 观察</span>
+        <span class="step">③ 换景</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- 全部为工程本地文件，准备方法见 README.md；不引用任何 CDN -->
+  <script src="./vendor/runtime/gsap.min.js"></script>
+  <script src="./vendor/runtime/motion.js"></script>
+  <script src="./vendor/runtime/scene-binding.js"></script>
+  <script src="./vendor/stage-light/stage-rig.js"></script>
+  <script src="./vendor/stage-light/stage-motion.js"></script>
+  <script>
+/* stage-light starter：8 秒最小确定性示例（无声）
+ *
+ * 节拍（全片秒数）：
+ *   0.10–1.90  两页纸板背景展开（backdrop.unfold）
+ *   2.00–2.90  三张纸卡依次立起（motion.appear），进度锚移到「② 观察」
+ *   3.00–4.45  读行条从左扫到右，扫到哪张，哪张被轻轻提起（motion.emphasize）
+ *   4.55–5.04  进度锚移到「③ 换景」，纸卡在换景开始前退场（motion.exit）
+ *   5.10–6.90  背景折起、换皮、再展开（backdrop.refold）
+ *   6.95–7.55  关键纸卡「方」在新地点重新立起，保持到片尾
+ *
+ * 两条驱动，同一个时间：
+ *   - 读行条与进度锚挂在唯一 paused 主时间线上，注册到 window.__timelines，由 HyperFrames 定位；
+ *   - 背景与纸卡动作是全片秒数 t 的纯函数 renderAt(t)，由 HarnessScene.bindScene 接到 hf-seek。
+ * 不用 RAF、定时器、Date、Math.random、CSS transition/animation，也不依赖 onUpdate 回调。
+ */
+(function (global) {
+  "use strict";
+
+  var ID = "stage-light-starter";
+  var DURATION = 8;
+  var byId = function (id) { return document.getElementById(id); };
+
+  var pieces = [byId("piece-a"), byId("piece-b"), byId("piece-c")];
+  var key = pieces[1];
+
+  // ---------- 第 1 层：两页纸板背景 ----------
+  var backdrop = global.HarnessStageRig.createBackdrop({
+    mount: byId("bg"), panels: 2, horizon: 700,
+    skins: {
+      warm: { wall: ["#f7ecd8", "#e6cfa8"], floor: ["#dcbd8e", "#c49a63"] },
+      cool: { wall: ["#e4eff7", "#b4cde0"], floor: ["#b9d3e6", "#8fb2cd"] }
+    }
+  });
+  backdrop.unfold({ at: 0.1, duration: 1.8 });
+  backdrop.refold({ at: 5.1, duration: 1.8, skin: "cool" });
+
+  // ---------- 第 2 层：纸卡动作（只用 MOTION.md 里的动作名） ----------
+  var motion = global.HarnessMotion.create({ card: "stage-light" });
+  motion.appear(pieces, { at: 2.0, stagger: { span: 0.3 } });
+  motion.emphasize(pieces[0], { at: 3.2 });
+  motion.emphasize(pieces[1], { at: 3.6 });
+  motion.emphasize(pieces[2], { at: 4.0 });
+  motion.exit(pieces, { at: 4.6, stagger: { span: 0.2 } });
+  motion.appear(key, { at: 6.95 });
+
+  function renderAt(t) {
+    backdrop.apply(t);
+    motion.apply(t);
+  }
+
+  // ---------- 第 3、4 层：唯一 paused 主时间线 ----------
+  var STEP = 236;                 // 进度锚每格宽 220 + 间距 16
+  var READ_FROM = 360;            // 读行条左缘：中心从 x=480 扫到 x=1440
+  var READ_TO = 1320;
+
+  // 同一目标的多段 fromTo：只有最早的一段立即写入起点（immediateRender 默认），
+  // 其余一律 immediateRender:false，任意时刻跳入都能算出正确状态。
+  gsap.set("#readbar", { x: READ_FROM });
+
+  var tl = gsap.timeline({ paused: true });
+  tl.fromTo("#steps", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.3);
+  tl.fromTo("#step-mark", { x: 0 }, { x: STEP, duration: 0.4, ease: "power2.inOut" }, 2.0);
+  tl.fromTo("#step-mark", { x: STEP }, { x: STEP * 2, duration: 0.4, ease: "power2.inOut", immediateRender: false }, 4.55);
+  tl.fromTo("#readbar", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 3.0);
+  tl.fromTo("#readbar", { x: READ_FROM }, { x: READ_TO, duration: 1.2, ease: "none", immediateRender: false }, 3.05);
+  tl.fromTo("#readbar", { opacity: 1 }, { opacity: 0, duration: 0.2, ease: "none", immediateRender: false }, 4.25);
+
+  // 时间线同步建好之后再注册，键名与根 data-composition-id 一致。
+  window.__timelines = window.__timelines || {};
+  window.__timelines["stage-light-starter"] = tl;
+
+  // 背景与纸卡接到 hf-seek；字体就绪前不首次定位。
+  var disposed = false;
+  var binding = global.HarnessScene.bindScene({
+    start: 0,
+    duration: DURATION,
+    ready: document.fonts.ready,
+    renderAt: renderAt
+  });
+  binding.ready.then(function () {
+    if (!disposed) renderAt(0);
+  });
+
+  // 手动自检用：在浏览器控制台 __starter.seek(3.6) 可直接重建任意时刻。
+  global.__starter = {
+    duration: DURATION,
+    ready: binding.ready,
+    seek: function (t) { tl.totalTime(t, true); return binding.seek(t); },
+    dispose: function () {
+      if (disposed) return;
+      disposed = true;
+      binding.dispose();
+      tl.kill();
+      delete window.__timelines[ID];
+      motion.dispose();
+      backdrop.dispose();
+    }
+  };
+})(window);
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "id": "history-map",
+  "version": 2,
+  "name": "历史地图桌",
+  "description": "三维作战地图桌加九种中文纸牌，适合历史战役与地理局势演变。默认无旁白、无字幕、无音效，以牌面文案和镜头节拍表推进；可选配音。",
+  "plan_template": "ANIMATION_PLAN.template.md",
+  "runtime": {
+    "gsap": "^3.14",
+    "three": "0.160.0",
+    "plugins": ["MotionPathPlugin"]
+  },
+  "capabilities": {
+    "layers": {
+      "required": ["background", "stage", "overlay", "text"],
+      "optional": []
+    },
+    "research_template": "RESEARCH.template.md"
+  },
+  "defaults": {
+    "captions": { "enabled": false },
+    "sfx": { "enabled": false },
+    "bgm": { "enabled": false },
+    "cover": { "enabled": true },
+    "ratio": "16:9"
+  },
+  "stages": {
+    "research": ["stages/research.md"],
+    "script": ["stages/script.md"],
+    "plan": ["stages/plan.md"],
+    "draft": ["stages/draft.md"],
+    "export": ["stages/export.md"]
+  }
+}

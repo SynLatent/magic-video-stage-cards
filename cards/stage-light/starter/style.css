@@ -1,0 +1,100 @@
+/* stage-light starter 皮肤
+ *
+ * 字体：默认用系统 sans-serif 兜底，不加载网络字体。
+ * 正式作品换成思源黑体（Source Han Sans CN，SIL OFL 1.1，自行下载到 ./fonts/），
+ * 取消下面这段注释，并把 #root 的 font-family 改成 "SourceHanSansCN", sans-serif：
+ *
+ * @font-face {
+ *   font-family: "SourceHanSansCN";
+ *   src: url("./fonts/SourceHanSansCN-Regular.otf") format("opentype");
+ *   font-weight: 400;
+ *   font-display: block;
+ * }
+ */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #efe6d4;
+}
+
+#root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #efe6d4;
+  color: #29394a;
+  font-family: sans-serif;
+}
+
+.layer { position: absolute; inset: 0; }
+.layer-background { z-index: 1; }
+.layer-stage { z-index: 2; }
+.layer-overlay { z-index: 3; pointer-events: none; }
+.layer-text { z-index: 4; }
+
+/* ---------- 第 2 层：纸卡。只写布局原位，不写 transform ---------- */
+.piece {
+  position: absolute;
+  top: 580px;
+  width: 200px;
+  height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 7px #ffffff, 10px 12px 0 rgba(41, 57, 74, 0.18);
+}
+.piece-a { left: 560px; }
+.piece-b { left: 860px; }
+.piece-c { left: 1160px; }
+.piece svg { display: block; }
+.piece-cap { font-size: 64px; line-height: 1; color: #29394a; }
+
+/* ---------- 第 3 层：读行条（位移与透明度由主时间线驱动） ---------- */
+.readbar {
+  position: absolute;
+  left: 0;
+  top: 842px;
+  width: 240px;
+  height: 14px;
+  border-radius: 7px;
+  background: #e2a33c;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- 第 4 层：常驻进度锚 ---------- */
+.steps {
+  position: absolute;
+  left: 120px;
+  top: 96px;
+  display: flex;
+  gap: 16px;
+}
+.step {
+  position: relative;
+  width: 220px;
+  height: 76px;
+  line-height: 76px;
+  text-align: center;
+  font-size: 48px;
+  color: #29394a;
+}
+.step-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 220px;
+  height: 76px;
+  border-radius: 12px;
+  background: #bfe9d9;
+  box-shadow: 6px 8px 0 rgba(41, 57, 74, 0.14);
+}

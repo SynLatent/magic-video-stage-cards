@@ -1,0 +1,20 @@
+# 依赖与构建产物
+node_modules/
+dist/
+out/
+snapshots/
+*.mp4
+*.mov
+*.webm
+
+# starter 本地准备的运行库与资产副本（按各 starter/README.md 现拷）
+**/starter/vendor/
+
+# 本地字体（思源黑体按 README 自行下载，不入库）
+fonts/
+*.otf
+*.ttf
+
+# 系统文件
+.DS_Store
+Thumbs.db
