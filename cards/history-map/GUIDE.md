@@ -33,10 +33,11 @@
 - 敌我分得清。对阵两军之间留出一段看得见的空地，弹道从中间飞过。
 - 统帅看得清。主角不要是远处的一个小人，可以骑马、带随员放在前景。
 - 素材备齐。一场仗至少备好：行进、齐射、冲锋、撤退四种步兵纸片，密集纵队、骑兵、炮组，以及爆炸、火光和硝烟带。人物、队伍和骑兵纸片不能水平翻转，翻了朝向和旗帜会错；爆炸、烟和火光可以翻转。
+- 水战与非陆战题材同样适用：以船群、水寨营地和无字阵营色标撑起分布，按隔江或两岸空距、火船进路、火光与烟雾扩展和撤退方向逐镜验收。
 
 ## 4. 准备纸片
 
-可用有确切出处的公共领域原图，也可生成或手绘。画风用低饱和色、纸面颗粒、细墨线和奶白模切边。人物的脚、马蹄和车轮要画完整。提供透明底 WebP，去多余透明边，按画面近景使用的实际长边取样。生图提示可参考 [reference/sprite-briefs.md](reference/sprite-briefs.md)。提交前逐件看图：
+可用有确切出处的公共领域原图，也可生成或手绘。人物、军阵、舰船、旗帜等具象主视觉优先以透明底模切纸片图配合 `world.diecut` / `makeCard` 呈现；若当前 Agent 环境没有生图工具，不得静默改用粗糙几何块冒充正式角色纸片，应在分镜人工门停下并交付完整生图提示词，由作者生成放进 `media/` 后再写代码。画风用低饱和色、纸面颗粒、细墨线和奶白模切边。人物的脚、马蹄和车轮要画完整。提供透明底 WebP，去多余透明边，按画面近景使用的实际长边取样。生图提示可参考 [reference/sprite-briefs.md](reference/sprite-briefs.md)。提交前逐件看图：
 
 - 帽型、军服和旗帜符合表中的年代、兵种与阵营，人物出场位置正确。
 - 检查朝向、植地、遮挡、纸边和轮廓。两侧可见的纸偶要核对背纸，薄纸群像要核对侧看效果。
@@ -62,7 +63,7 @@ vendor/history-map/plates/              ← cards/history-map/assets/plates/（�
 | 资产 | 调用与数据 |
 |---|---|
 | `world` | `await createWorld({canvas, quality})` 建立地图桌。`sheet({data, center, rot, ppu})` 接大小、道路、溪流、鱼塘、丘陵和村落的数据。`diecut(img, options)` 制作轮廓。`makeCard(dc, {height, solid, batch})` 返回 `set(pose)`，薄纸批量提交仅用于同底图的普通纸片。`groundY(x,z)` 取地面高。`ribbon(path, {color, width})` 返回可按比例展开的纸条路线，`pin(color, flagColor)` 返回图钉。`setCamera(camera)`、`setLight(preset, target, span)` 和 `render(post)` 接作品自己的镜头和光照表。`fogSheet`、`paperSmoke` 与 `battleParticles(world, items)` 接作品自己的画面效果时序。`medium` 是常用质量，`high` 提高贴图与后期采样。 |
-| `plates` | `createPlates(overlay, {fontFamily, sides, mode})`，用 `load(spec)` 一次建好纸牌并等待 `ready`，然后 `apply(t)`。`date` 日期、`cards` 信息、`names` 人名、`labels` 地名、`pills` 对读、`banners` 横标、`tables` 比较、`counters` 计数、`quotes` 引文。常规牌记录 `id/from/to`，挂点牌加 `anchor`（屏幕点或以秒数返回点的函数）及 `place`。日期用 `at/year/date/sub`。用 `layoutAt(t)` 和 `texts()` 查布局和内容。 |
+| `plates` | `createPlates(overlay, {fontFamily, sides, mode})`，用 `load(spec)` 一次建好纸牌并等待 `ready`，然后 `apply(t)`。`fontFamily` 可传单个字体名或含逗号/引号的完整字体栈。`date` 日期、`cards` 信息、`names` 人名、`labels` 地名、`pills` 对读、`banners` 横标、`tables` 比较、`counters` 计数、`quotes` 引文。常规牌记录 `id/from/to`，挂点牌加 `anchor`（屏幕点，或结合 `world.project(cam, [x, y, z])` 以秒数返回屏幕点的函数）及 `place`。日期用 `at/year/date/sub`，也支持可选 `to`（到点淡出并释放碰撞占位）。用 `layoutAt(t)` 和 `texts()` 查布局和内容。 |
 
 **作品模块**：建议写成 `create({canvas, overlay, fontFamily, seed, quality, mode}) → {ready, apply(t), dispose}`，把地图、镜头、纸牌和动作各自写成表。`seed` 用于初始化可复算的程序图形。`apply(t)` 取当前秒数，重算镜头、纸片、烟粒子和纸牌。四个根层为 `background`、`stage`、`overlay`、`text`：画布挂 `stage`，中文纸牌挂 `text`（`overlay` 不独立承载信息）。Canvas / WebGL 里若画了地名或其他文字，用 `texts()` 完整列出。
 

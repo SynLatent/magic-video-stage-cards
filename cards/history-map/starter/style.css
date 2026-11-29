@@ -11,6 +11,9 @@
  *   font-weight: 400;
  *   font-display: block;
  * }
+ *
+ * 离线无独立字体文件、改用本机已装系统字体时，也建议显式写一条 src: local(...) 规则供静态检查识别：
+ * @font-face { font-family: "PingFang SC"; src: local("PingFang SC Regular"), local("PingFangSC-Regular"); font-display: block; }
  */
 
 html, body {

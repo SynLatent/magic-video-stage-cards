@@ -60,7 +60,7 @@ export function createPlates(overlay, { fontFamily, sides = {}, mode = 'standalo
   }
   sheet.count++;
   let disposed = false;
-  const layer = document.createElement('div'); layer.className = 'pl-layer'; if (fontFamily) layer.style.fontFamily = `"${fontFamily}", "Source Han Sans CN", sans-serif`;
+  const layer = document.createElement('div'); layer.className = 'pl-layer'; if (fontFamily) layer.style.fontFamily = /[,"']/.test(fontFamily) ? fontFamily : `"${fontFamily}", "Source Han Sans CN", sans-serif`;
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('class', 'pl-threads'); svg.setAttribute('width', 1920); svg.setAttribute('height', 1080);
   layer.appendChild(svg); overlay.appendChild(layer);
@@ -163,7 +163,13 @@ export function createPlates(overlay, { fontFamily, sides = {}, mode = 'standalo
     let idx = -1; for (let i = 0; i < dates.length; i++) if (dates[i].at <= t) idx = i;
     if (idx < 0) return [];
     const cur = dates[idx], next = dates[idx + 1];
+    const to = cur.spec.to;
+    if (to != null && t >= to) return [];
     const u = ease(clamp((t - cur.at) / (idx === 0 ? FADE : FADE / 2), 0, 1));
+    const closingTo = to != null && (!next || to <= next.at) ? ease(clamp(1 - (to - t) / FADE, 0, 1)) : 0;
+    if (closingTo > 0) {
+      return [{ it: cur, alpha: (idx === 0 ? u : 1) * (1 - closingTo), rotX: idx === 0 ? 0 : -82 * (1 - u), dy: (idx === 0 ? -14 * (1 - u) : 0) - 14 * closingTo }];
+    }
     const out = next ? ease(clamp(1 - (next.at - t) / (FADE / 2), 0, 1)) : 0;
     // 到达换页时刻前掀走旧页，再放下新页；两页宽度不同也不会露边。
     return [{ it: cur, alpha: idx === 0 ? u : 1, rotX: 82 * (out - (idx === 0 ? 0 : 1 - u)), dy: idx === 0 ? -14 * (1 - u) : 0 }];
@@ -256,7 +262,7 @@ export function createPlates(overlay, { fontFamily, sides = {}, mode = 'standalo
   const FONT = { card: 48, name: 52, label: 50, pill: 50, banner: 68, table: 50, counter: 50, quote: 48, date: 50 };
   function texts() {
     const out = [];
-    for (let i = 0; i < dates.length; i++) { const d = dates[i].spec; out.push({ id: dates[i].id, text: [d.year, d.date, d.sub, d.time].filter(Boolean).join(' '), start: d.at, end: i + 1 < dates.length ? dates[i + 1].at : Infinity, kind: 'date' }); }
+    for (let i = 0; i < dates.length; i++) { const d = dates[i].spec; const nextAt = i + 1 < dates.length ? dates[i + 1].at : Infinity; out.push({ id: dates[i].id, text: [d.year, d.date, d.sub, d.time].filter(Boolean).join(' '), start: d.at, end: d.to != null ? Math.min(d.to, nextAt) : nextAt, kind: 'date' }); }
     for (const it of items) {
       const s = it.spec; let text = '';
       if (it.kind === 'pill') text = `${s.a} | ${s.place} | ${s.b}`;

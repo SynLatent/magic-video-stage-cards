@@ -57,6 +57,7 @@ function renderAt(t) { backdrop.apply(t); motion.apply(t); }   // 交给 Harness
 - `horizon`：地平线 y，默认 700；`panels`：背板块数，本卡写 2。
 - `skins`：每种皮肤给背板、台面各两种颜色（上、下）；第一种是开场皮肤。
 - 顺序必须是 展开 → 换景…… → 收起，动作之间不能重叠，不合法会直接报错。
+- `backdrop.fold` 开始前先让台面前景与正文退场（或切入收尾封面），免得背板折成竖窄条、露出 `#root` 底色时文字仍悬空在画面上；跨场接续纸卡若放在独立容器，DOM 顺序排在静态托盘等底托之后，避免被底托遮挡触发检查告警。
 - 背景挂在第 1 层 `background` 宿主里。展开过程中纸板会短暂探出画布，宿主可加 `data-layout-allow-overflow`，免得 `npx hyperframes check` 报画布越界提示。
 
 ## 参数
