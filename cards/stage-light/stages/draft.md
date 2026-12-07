@@ -22,4 +22,4 @@
 - 每个 Scene 起点、中点、终点前 0.1 s 三点截图：`npx hyperframes snapshot --at <起>,<中>,<终-0.1> --no-end --describe false -o snapshots/s01`（关闭远端视觉描述，逐场使用独立 `-o` 目录）。
 - 确定性：`npx hyperframes snapshot --at <t>,0,<t> --no-end --describe false -o snapshots/seek`，首尾两帧逐字节一致。
 - 声音：只为结构重击与关键时刻配音效（如换景折叠落定）；音轨用 `<audio id data-start>` 放进工程，由框架播放。
-- 不新增几何、预置角色库、通用概念图库或音频生成。
+- 不改 `stage-rig.js` / `stage-motion.js` 底层几何与动作实现，不依赖未授权在线图库或在线音频生成；分镜获批的本地插画 / 角色图照常放进 `media/` 接入。
